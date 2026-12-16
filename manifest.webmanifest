@@ -1,0 +1,20 @@
+
+{
+  "name": "Mishi 365",
+  "short_name": "Mishi",
+  "description": "Un día a la vez. Tu compañero de hábitos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#171521",
+  "theme_color": "#171521",
+  "icons": [
+    {
+      "src": "./icons/mishi.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
