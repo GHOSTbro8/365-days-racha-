@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171521">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mishi 365 🐈</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171521;color:#f7f2ff;font-family:system-ui,sans-serif}
+main{max-width:650px;margin:auto;padding:22px 16px 45px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:25px;margin:0}
+h2{font-size:18px;margin:0 0 12px}
+p{color:#bcb5cb;line-height:1.5}
+.card{background:#242130;border:1px solid #393347;border-radius:20px;padding:18px;margin-top:14px}
+.hero{display:flex;align-items:center;gap:18px;background:linear-gradient(140deg,#393047,#242130)}
+.cat{font-size:76px;background:#f5dce9;border-radius:25px;padding:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.stat{background:#242130;padding:13px 8px;border-radius:15px;text-align:center}
+.stat strong{display:block;font-size:23px}
+.stat small{color:#bcb5cb}
+button{background:#efa9ca;color:#271724;border:0;border-radius:13px;padding:12px 15px;font-weight:700;font-size:14px}
+button.secondary{background:#393347;color:white}
+button:disabled{opacity:.4}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.bar{height:10px;background:#40394d;border-radius:20px;overflow:hidden;margin:12px 0}
+.bar div{height:100%;background:linear-gradient(90deg,#efa9ca,#b8a4ff);width:0}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{aspect-ratio:1;background:#393347;border-radius:8px;display:grid;place-items:center;font-size:12px;color:#c9c1d5}
+.day.done{background:#35634c;color:white}
+.day.hard{background:#795638;color:white}
+.day.today{outline:2px solid #efa9ca}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #393347;gap:8px}
+.item:first-of-type{border:0}
+small{color:#bcb5cb}
+footer{text-align:center;color:#898296;font-size:12px;margin-top:25px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>🐾 Mishi <span style="color:#efa9ca">365</span></h1>
+<small id="date"></small>
+</header>
+
+<section class="card hero">
+<div class="cat" id="cat">🐱</div>
+<div>
+<h1>Un día a la vez.</h1>
+<p id="mood">Mishi te acompaña en este desafío.</p>
+</div>
+</section>
+
+<section class="stats">
+<div class="stat"><strong id="streak">0</strong><small>🔥 Racha</small></div>
+<div class="stat"><strong id="xp">0</strong><small>⭐ XP</small></div>
+<div class="stat"><strong id="coins">0</strong><small>🪙 Monedas</small></div>
+</section>
+
+<section class="card">
+<h2>📅 Tu progreso</h2>
+<div style="display:flex;justify-content:space-between">
+<small id="day">Día 1 de 365</small><small id="percent">0%</small>
+</div>
+<div class="bar"><div id="progress"></div></div>
+<small>La constancia vale más que la perfección.</small>
+</section>
+
+<section class="card">
+<h2>🌞 Registro de hoy</h2>
+<p id="todayText">Todavía no registraste el día.</p>
+<div class="actions">
+<button id="done">Día cumplido</button>
+<button class="secondary" id="hard">Día difícil</button>
+</div>
+<p id="message" aria-live="polite"></p>
+</section>
+
+<section class="card">
+<h2>🗓️ Calendario</h2>
+<p>Tu historial de los últimos 35 días.</p>
+<div class="calendar" id="calendar"></div>
+</section>
+
+<section class="card">
+<h2>🏠 La habitación de Mishi</h2>
+<p>Comprá objetos para decorar su habitación.</p>
+<div class="item"><span>🧶 Ovillo · 10 monedas</span><button class="secondary" data-buy="yarn">Comprar</button></div>
+<div class="item"><span>🛏️ Camita · 25 monedas</span><button class="secondary" data-buy="bed">Comprar</button></div>
+<div class="item"><span>🌙 Lámpara · 40 monedas</span><button class="secondary" data-buy="lamp">Comprar</button></div>
+<p id="owned"></p>
+</section>
+
+<section class="card">
+<h2>💜 Un recordatorio</h2>
+<p>Un día difícil no borra lo que conseguiste. No necesitás castigarte: aprendé de lo ocurrido y seguí adelante.</p>
+<button class="secondary" id="reset">Reiniciar progreso</button>
+</section>
+<footer>Mishi 365 · Tu proceso, a tu ritmo 🐈</footer>
+</main>
+
+<script>
+const KEY="mishi365_v1";
+const today=()=>new Date().toLocaleDateString("en-CA");
+const fresh=()=>({start:today(),days:{},xp:0,coins:0,owned:[]});
+let s;
+try{s=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){s=fresh()}
+function save(){localStorage.setItem(KEY,JSON.stringify(s));render()}
+function diff(a,b){return Math.floor((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000)}
+function streak(){
+ let n=0,d=new Date();
+ while(s.days[d.toLocaleDateString("en-CA")]==="done"){n++;d.setDate(d.getDate()-1)}
+ return n;
+}
+function render(){
+ let t=today(),status=s.days[t],day=Math.max(1,Math.min(365,diff(s.start,t)+1));
+ let completed=Object.values(s.days).filter(x=>x==="done").length;
+ let percent=Math.round(Math.min(365,completed)/365*100);
+ document.getElementById("date").textContent=new Date().toLocaleDateString("es-AR");
+ document.getElementById("streak").textContent=streak();
+ document.getElementById("xp").textContent=s.xp;
+ document.getElementById("coins").textContent=s.coins;
+ document.getElementById("day").textContent="Día "+day+" de 365";
+ document.getElementById("percent").textContent=percent+"%";
+ document.getElementById("progress").style.width=percent+"%";
+ document.getElementById("cat").textContent=status==="hard"?"🐈‍⬛":streak()>=7?"😺":"🐱";
+ document.getElementById("mood").textContent=status==="hard"?"Mishi sigue acompañándote. Mañana es otra oportunidad.":streak()>=7?"¡Mishi está orgulloso de tu constancia!":"Mishi te acompaña en este desafío.";
+ document.getElementById("todayText").textContent=status==="done"?"¡Día cumplido! Muy bien.":status==="hard"?"Hoy fue difícil. Gracias por registrarlo.":"¿Cómo te fue hoy?";
+ document.getElementById("done").disabled=!!status;
+ document.getElementById("hard").disabled=!!status;
+ document.getElementById("message").textContent=status?"Tu registro quedó guardado.":"Elegí una opción para registrar el día.";
+ let cal=document.getElementById("calendar");cal.innerHTML="";
+ for(let i=34;i>=0;i--){
+  let d=new Date();d.setDate(d.getDate()-i);
+  let k=d.toLocaleDateString("en-CA");
+  let el=document.createElement("div");
+  el.className="day "+(s.days[k]||"")+(k===t?" today":"");
+  el.textContent=d.getDate();cal.appendChild(el);
+ }
+ document.getElementById("owned").textContent=s.owned.length?"Desbloqueado: "+s.owned.join(", "):"Todavía no compraste objetos.";
+ document.querySelectorAll("[data-buy]").forEach(b=>{
+  let id=b.dataset.buy,cost={yarn:10,bed:25,lamp:40}[id];
+  b.disabled=s.owned.includes(id)||s.coins<cost;
+  b.textContent=s.owned.includes(id)?"Comprado":"Comprar";
+ });
+}
+function record(type){
+ if(s.days[today()])return;
+ s.days[today()]=type;
+ if(type==="done"){s.xp+=10;s.coins+=5}
+ else{s.xp+=2}
+ save();
+}
+document.getElementById("done").onclick=()=>record("done");
+document.getElementById("hard").onclick=()=>record("hard");
+document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
+ let id=b.dataset.buy,cost={yarn:10,bed:25,lamp:40}[id];
+ if(s.coins>=cost&&!s.owned.includes(id)){s.coins-=cost;s.owned.push(id);save()}
+});
+document.getElementById("reset").onclick=()=>{
+ if(confirm("¿Seguro que querés borrar todo tu progreso?")){
+  s=fresh();save();
+ }
+};
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+render();
+</script>
+</body>
+</html>
